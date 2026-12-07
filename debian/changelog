@@ -1,3 +1,17 @@
+easywall (2.30.0) unstable; urgency=medium
+
+  * Simplified Chinese locale, complete against en.json: every key present,
+    no empty string, no duplicate id.
+  * Debian and Ubuntu installer for this fork, building from main and
+    installing or updating the two systemd units.
+  * TOTP enrolment names the host, so two servers do not collide in an
+    authenticator app.
+  * CI works on a clone: the edge publisher lists only its own registries,
+    released images take their owner from the repository, and the release
+    gate no longer waits on a skipped Docs or Publish edge run.
+
+ -- JP <12394156+jp1337@users.noreply.github.com>  Mon, 07 Dec 2026 22:40:00 +0800
+
 easywall (2.29.2) unstable; urgency=medium
 
   * What an audit turned up: a rollback undoes option and network changes,

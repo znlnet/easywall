@@ -4,71 +4,92 @@
 
 <h1 align="center">easywall</h1>
 
-<p align="center"><em>Your firewall. Your rules. No surprises.</em></p>
+<p align="center"><em>你的防火墙。你的规则。没有意外。</em></p>
 
-<!-- One badge service, so the set shares a shape, a typeface and a logo
-     treatment. The three status badges read from the workflows by name; the
-     version, licence and Go badges read from the repository and go.mod, so
-     none of them can drift the way a hand-written version number could. -->
+<!-- 整套徽章来自同一家服务，因此字形、字体和图标风格是统一的。三个状态徽章按
+     名称读取工作流；版本、许可证和 Go 徽章读取仓库和 go.mod，所以它们不会像手写
+     的版本号那样和事实脱节。徽章指向本仓库 —— 本仓库就是自己发布的对象。
+     上游还有一枚覆盖率徽章；本仓库没有接 Codecov，因此不再放一枚永远显示
+     “unknown”的徽章。 -->
 <p align="center">
-  <a href="https://github.com/jp1337/easywall/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/jp1337/easywall/test.yml?branch=main&label=tests&logo=github&logoColor=white" alt="Tests"></a>
-  <a href="https://github.com/jp1337/easywall/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/jp1337/easywall/build.yml?branch=main&label=build&logo=github&logoColor=white" alt="Build"></a>
-  <a href="https://github.com/jp1337/easywall/actions/workflows/security.yml"><img src="https://img.shields.io/github/actions/workflow/status/jp1337/easywall/security.yml?branch=main&label=security&logo=github&logoColor=white" alt="Security"></a>
-  <a href="https://codecov.io/gh/jp1337/easywall"><img src="https://img.shields.io/codecov/c/github/jp1337/easywall/main?logo=codecov&logoColor=white&label=coverage" alt="Coverage"></a>
+  <a href="https://github.com/znlnet/easywall/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/znlnet/easywall/test.yml?branch=main&label=tests&logo=github&logoColor=white" alt="Tests"></a>
+  <a href="https://github.com/znlnet/easywall/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/znlnet/easywall/build.yml?branch=main&label=build&logo=github&logoColor=white" alt="Build"></a>
+  <a href="https://github.com/znlnet/easywall/actions/workflows/security.yml"><img src="https://img.shields.io/github/actions/workflow/status/znlnet/easywall/security.yml?branch=main&label=security&logo=github&logoColor=white" alt="Security"></a>
+  <a href="https://github.com/znlnet/easywall/actions/workflows/docs.yml"><img src="https://img.shields.io/github/actions/workflow/status/znlnet/easywall/docs.yml?branch=main&label=docs&logo=github&logoColor=white" alt="Docs"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/jp1337/easywall/releases/latest"><img src="https://img.shields.io/github/v/release/jp1337/easywall?logo=github&logoColor=white&label=release" alt="Latest release"></a>
-  <a href="https://go.dev"><img src="https://img.shields.io/github/go-mod/go-version/jp1337/easywall?logo=go&logoColor=white&label=go" alt="Go version"></a>
-  <a href="https://www.gnu.org/licenses/gpl-3.0"><img src="https://img.shields.io/github/license/jp1337/easywall?logo=opensourceinitiative&logoColor=white&label=license&color=blue" alt="GPL-3.0"></a>
+  <a href="https://github.com/znlnet/easywall/releases/latest"><img src="https://img.shields.io/github/v/release/znlnet/easywall?logo=github&logoColor=white&label=release" alt="Latest release"></a>
+  <a href="https://go.dev"><img src="https://img.shields.io/github/go-mod/go-version/znlnet/easywall?logo=go&logoColor=white&label=go" alt="Go version"></a>
+  <a href="https://www.gnu.org/licenses/gpl-3.0"><img src="https://img.shields.io/github/license/znlnet/easywall?logo=opensourceinitiative&logoColor=white&label=license&color=blue" alt="GPL-3.0"></a>
   <a href="https://discord.gg/3zJMvChvUA"><img src="https://img.shields.io/badge/discord-join-5865F2?logo=discord&logoColor=white" alt="Discord"></a>
   <a href="https://ko-fi.com/jp1337"><img src="https://img.shields.io/badge/ko--fi-support-13C3FF?logo=kofi&logoColor=white" alt="Support on Ko-fi"></a>
 </p>
 
 <p align="center">
-  <a href="https://demo.easywall-project.org"><strong>Live demo</strong></a> ·
-  <a href="https://easywall-project.org"><strong>Documentation</strong></a> ·
-  <a href="CHANGELOG.md">Changelog</a>
+  <a href="https://demo.easywall-project.org"><strong>在线演示</strong></a> ·
+  <a href="https://easywall-project.org"><strong>上游文档</strong></a> ·
+  <a href="CHANGELOG.md">更新日志</a>
 </p>
 
-nftables through a web interface that cannot lock you out: **every apply reverts
-itself unless you confirm it.**
+nftables 之上的一层 Web 界面，它不会把你锁在门外：**每一次应用都会自动回滚，除非你确认它。**
+
+## 关于本仓库
+
+本仓库 [`znlnet/easywall`](https://github.com/znlnet/easywall) 是上游
+[`jp1337/easywall`](https://github.com/jp1337/easywall) 的一个克隆（fork），
+在**保留上游全部功能**的前提下，增加了简体中文支持，以及一套从本仓库构建、安装的
+方式。上游的代码、设计与全部守卫测试原样保留；下面是两者之间全部有意的差别。
+
+| | |
+|---|---|
+| **简体中文界面** | `locales/zh.json` 与 `en.json` 的键集完全一致：没有缺失的键、没有多余的键、没有空字符串、没有重复 id。七个条目有意与英文相同，因为它们是协议名（`ports_udp`、`ports_tcp`、`settings_docker`、`settings_ipv6`、`port_range_hint`、`blocked_detail_ttl`、`firstrun_ipv6`）。语言选择器像对待其他语言一样提供它，登录之前也能切换；`locales/status.json` 把它标为 `reviewed: false`，覆盖率报告会统计它，而不是把它藏起来 |
+| **面向本仓库的安装** | [`install.sh`](install.sh) 读取本仓库 `main` 分支的源码，校验构建所需的 Go 工具链，用 `dpkg-buildpackage` 打包，并安装或更新两个 systemd 单元。只支持 `amd64` 和 `arm64`，且在没有 systemd 的主机上直接拒绝，而不是装到一半。安装文档见 [Debian 与 Ubuntu](docs/_docs/installation/debian.md) |
+| **TOTP 带上主机名** | 注册用的 URI 现在写出主机（`easywall-<host>`），因此同一个验证器 App 里的两台 easywall 不会再产生两个无法区分、互相覆盖的条目 |
+| **CI 在克隆里也能通过** | 边缘发布（Publish edge）只列举本仓库真正拥有的镜像仓库；发布的镜像把 owner 取自仓库本身；站点部署只在站点仓库（`jp1337/easywall`）或可选的 `PAGES_DEPLOY` 变量为 `true` 时执行；发布门禁只要求 `Build`、`Test`、`Security` 变绿，`Docs` 与 `Publish edge` 被正确跳过时不再阻塞 |
+
+**关于上游。** 上游项目 `jp1337/easywall` 是原版 easywall（Python、Flask，通过
+子进程调用 `iptables`）的完整重写；原版在 2022 年因一个 CVE 归档。上游的发布
+（最新的 `v2.29.2`，2026-10-30）、文档站点 <https://easywall-project.org>、
+在线演示 <https://demo.easywall-project.org> 以及安全报告渠道仍然是本仓库的来源
+和参照；本仓库的 `v2.30.0` 就建立在 `v2.29.2` 之上。上游的许可证是 GPL-3.0，
+本仓库同样如此，并保留上游的 `LICENSE`、提交记录与作者署名。这个 fork 的期待是
+**保持可合并**：上游的改动可以随时取进来，这里只增加语言、安装方式和 CI 适配。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/img/screens/dashboard-dark.png">
-  <img src="docs/assets/img/screens/dashboard-light.png" alt="The easywall dashboard: firewall status with acceptance state, pending changes and last apply; tiles counting TCP ports, UDP ports, blocklist, allowlist, custom rules and forwarding; and a recent-activity list.">
+  <img src="docs/assets/img/screens/dashboard-light.png" alt="easywall 仪表盘：防火墙状态与确认状态、待应用的改动和上一次应用；统计 TCP 端口、UDP 端口、黑名单、白名单、自定义规则和转发的卡片；以及最近活动列表。">
 </picture>
 
-## The idea
+## 设计理念
 
-Editing a rule changes nothing. Applying it changes everything — for 120 seconds.
-If the new rules cut your connection you cannot click Confirm, and *not* confirming
-is what brings the old rules back.
+编辑一条规则不会改变任何东西。应用它才会改变一切 —— 持续 120 秒。
+如果新规则切断了你的连接，你就无法点击确认，而*没有*确认正是旧规则回到原样的方式。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagrams/apply-flow-dark.svg">
-  <img src="docs/assets/diagrams/apply-flow-light.svg" alt="State machine: editing leads to Staged, applying leads to Live, confirming within the window leads to Confirmed, and letting the window expire leads to Rolled back, from where the staged edits are still available.">
+  <img src="docs/assets/diagrams/apply-flow-light.svg" alt="状态机：编辑进入“已暂存”，应用进入“已生效”，在窗口期内确认进入“已确认”，窗口过期未确认则“已回滚”，而暂存的编辑依然可用。">
 </picture>
 
-## Architecture
+## 架构
 
-Two processes. The one exposed to the network holds no privilege worth stealing.
+两个进程。暴露在网络上的那个，没有任何值得被偷走的权限。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagrams/architecture-dark.svg">
-  <img src="docs/assets/diagrams/architecture-light.svg" alt="Browser talks HTTPS to easywall-web, which runs unprivileged; easywall-web talks typed JSON over a Unix socket to easywall-core, which runs as root and speaks netlink to the nftables table inet easywall.">
+  <img src="docs/assets/diagrams/architecture-light.svg" alt="浏览器通过 HTTPS 访问以非特权身份运行的 easywall-web；easywall-web 通过 Unix socket 用带类型的 JSON 与以 root 运行的 easywall-core 通信，后者用 netlink 操作表 inet easywall。">
 </picture>
 
-A complete rewrite of the original easywall — Python, Flask, `iptables` via
-subprocess — which was archived in 2022 after a CVE. Both root causes are gone:
-the privileges live in a different process, and the apply path builds Go structs
-instead of a command line. [How it works →](https://easywall-project.org/architecture/)
+[原版 easywall](https://github.com/jp1337/easywall) —— Python、Flask，通过子进程调用
+`iptables` —— 在 2022 年因一个 CVE 归档，上游据此完整重写。两个根因都消失了：权限
+被隔离在另一个进程里，应用路径构建的是 Go 结构体而不是一条命令行。
+[它如何工作 →](https://easywall-project.org/architecture/)
 
-## Install
+## 安装
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagrams/install-choice-dark.svg">
-  <img src="docs/assets/diagrams/install-choice-light.svg" alt="Decision tree: just looking leads to demo mode; Debian or Ubuntu leads to the .deb package; already running containers leads to Docker; otherwise build from source.">
+  <img src="docs/assets/diagrams/install-choice-light.svg" alt="决策树：只是想看看就进入演示模式；使用 Debian 或 Ubuntu 就用 .deb 包；已经在用容器就用 Docker；否则从源码构建。">
 </picture>
 
 ```bash
@@ -76,64 +97,67 @@ instead of a command line. [How it works →](https://easywall-project.org/archi
 curl -fsSL https://raw.githubusercontent.com/znlnet/easywall/main/install.sh -o easywall-install.sh && bash easywall-install.sh
 
 # Docker
-git clone https://github.com/jp1337/easywall.git && cd easywall && docker compose up -d
+git clone https://github.com/znlnet/easywall.git && cd easywall && docker compose up -d
 
 # From source — Go 1.27+, nftables
-git clone https://github.com/jp1337/easywall.git && cd easywall
+git clone https://github.com/znlnet/easywall.git && cd easywall
 make build && sudo make install
 sudo systemctl enable --now easywall-core easywall-web
 ```
 
-The one-click installer builds and installs a Debian package from
-`znlnet/easywall` on the `main` branch. Run it again to install the latest
-version from that branch.
+一键安装脚本会在本仓库 `main` 分支上构建并安装一个 Debian 包。再运行一次，就会
+装上该分支上最新的版本。
 
-Then open `https://localhost:12227`. The first visit
-[sets up the account and stages the first rules](https://easywall-project.org/installation/first-run/).
+然后打开 `https://localhost:12227`。第一次访问会
+[创建账户并暂存第一批规则](https://easywall-project.org/installation/first-run/)。
 
-## What you get
+## 你将得到
 
 | | |
 |---|---|
-| **Ports** | TCP and UDP, single or range, with per-rule SSH brute-force routing |
-| **Blocklist & allowlist** | IPv4, IPv6 and CIDR, evaluated before any port rule |
-| **Protection modules** | Twelve, five on by default — floods, scans, bogons, fragments, broadcast/multicast/anycast |
-| **Port forwarding** | NAT redirects with protocol selection |
-| **Custom rules** | Raw nftables, syntax-checked before it is applied |
-| **Export / import** | The whole rule set as JSON |
-| **Audit log** | What changed and when, one JSON object per line |
-| **Docker coexistence** | Owns `table inet easywall`, touches nothing else |
-| **English, Deutsch, Français, 简体中文** | Switchable in the interface, including before sign-in. A language may be partial: what it is missing renders English, and the gap is reported rather than hidden |
-| **Light & dark** | Follows the OS, with a manual toggle; both contrast-checked |
+| **端口** | TCP 与 UDP，单个端口或区间，每条规则可单独处理 SSH 暴力破解 |
+| **黑名单与白名单** | IPv4、IPv6 和 CIDR，先于任何端口规则被评估 |
+| **防护模块** | 十二个，默认开启五个 —— 洪水、扫描、bogon、分片、广播/组播/任播 |
+| **端口转发** | 带协议选择的 NAT 重定向 |
+| **自定义规则** | 原始 nftables，应用前先做语法检查 |
+| **导出 / 导入** | 整套规则以 JSON 形式搬运 |
+| **审计日志** | 什么在什么时候被改过，一行一个 JSON 对象 |
+| **与 Docker 共存** | 只拥有 `table inet easywall`，不碰别的 |
+| **English、Deutsch、Français、简体中文** | 可在界面里随时切换，登录之前也能切换。语言可以是不完整的：缺失的条目回退英文，缺口会被报告而不是被隐藏 |
+| **浅色与深色** | 跟随系统，也可手动切换；两套都做过对比度检查 |
 
-## Built with
+## 技术构成
 
 | | |
 |---|---|
 | Go 1.27, single binary | `go-chi/chi` · `html/template` |
-| nftables via `google/nftables` | netlink for typed rules; `nft` only for custom rules |
-| Argon2id | `golang.org/x/crypto`, 16-byte salt per password |
-| CSRF | `net/http.CrossOriginProtection`, Go 1.25 native |
-| Design system | [`DESIGN.md`](DESIGN.md) + Tailwind v4 — no third-party UI library |
-| Fonts | Inter + JetBrains Mono, self-hosted, ~145 KB — works air-gapped |
-| CI | `govulncheck`, `gosec`, CodeQL, `-race`, and an integration suite against a real kernel |
+| nftables via `google/nftables` | 规则走 netlink；只有自定义规则调用 `nft` |
+| Argon2id | `golang.org/x/crypto`，每个口令 16 字节盐 |
+| CSRF | `net/http.CrossOriginProtection`，Go 1.25 原生 |
+| 设计系统 | [`DESIGN.md`](DESIGN.md) + Tailwind v4 —— 没有第三方 UI 库 |
+| 字体 | Inter + JetBrains Mono，自托管，约 145 KB —— 断网也能正常工作 |
+| CI | `govulncheck`、`gosec`、CodeQL、`-race`，以及针对真实内核的集成测试 |
 
-## Getting help
+## 获取帮助
 
 | | |
 |---|---|
-| A question, or something not behaving | [Discord](https://discord.gg/3zJMvChvUA) |
-| A bug, or a feature you want | [GitHub issues](https://github.com/jp1337/easywall/issues) |
-| A security vulnerability | [Security advisory](https://github.com/jp1337/easywall/security/advisories/new) — **not** Discord, and not a public issue |
+| 有疑问，或哪里不太对 | [Discord](https://discord.gg/3zJMvChvUA) |
+| 报 bug，或想要一个功能 | [本仓库的 issues](https://github.com/znlnet/easywall/issues) |
+| 安全漏洞 | [Security advisory](https://github.com/znlnet/easywall/security/advisories/new) —— **不要**发到 Discord，也不要开公开 issue |
 
-## Contributing
+上游的功能问题同样可以给[上游仓库](https://github.com/jp1337/easywall/issues)提；
+但只影响简体中文、本仓库安装脚本或这里 CI 的问题，请提到本仓库。
 
-Setup, commit conventions and the review checklist: [CONTRIBUTING.md](CONTRIBUTING.md).
-Anything visual goes through [`DESIGN.md`](DESIGN.md) first.
+## 参与贡献
 
-Security issues: **not** as a public issue — use
-[GitHub Security Advisories](https://github.com/jp1337/easywall/security/advisories/new).
+搭建环境、提交信息格式和评审清单见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+任何视觉上的改动，先过一遍 [`DESIGN.md`](DESIGN.md)。
 
-## License
+安全问题：**不要**开公开 issue —— 使用
+[GitHub Security Advisories](https://github.com/znlnet/easywall/security/advisories/new)。
 
-GPL-3.0 — see [LICENSE](LICENSE).
+## 许可证
+
+GPL-3.0 —— 见 [LICENSE](LICENSE)。与上游
+[jp1337/easywall](https://github.com/jp1337/easywall) 相同。
