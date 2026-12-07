@@ -17,3 +17,8 @@
 - **修改原因**：让 GitHub Actions 构建和发布预编译安装包，服务器通过一键脚本直接安装。
 - **涉及文件**：[`.github/workflows/release.yml`, `install.sh`, `README.md`, `docs/_docs/installation/debian.md`]
 - **具体变更**：为 znlnet/easywall 增加手动发布入口，沿用标签发布和 Build、Test、Security 门禁，在两个架构都构建成功后发布 .deb 与 SHA-256 清单。安装脚本改为从本仓库的同一个发布版本下载、校验并安装预编译包。
+
+### 2026-12-08 07:52:01
+- **修改原因**：首次运行 Release 时，两种架构的包构建成功，但发布任务随跳过的 GoReleaser 一同跳过。
+- **涉及文件**：[`.github/workflows/release.yml`]
+- **具体变更**：发布任务显式检查版本校验、Debian 构建和取消状态，在 znlnet/easywall 的前置检查均通过时发布安装包。

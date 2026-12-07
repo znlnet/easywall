@@ -307,8 +307,12 @@ jobs:
 
   publish-fork-debian:
     name: Publish fork Debian packages
-    if: github.repository == 'znlnet/easywall'
     needs: [debian, tag-matches-the-tree]
+    if: >-
+      ${{ !cancelled() &&
+          github.repository == 'znlnet/easywall' &&
+          needs.debian.result == 'success' &&
+          needs.tag-matches-the-tree.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
