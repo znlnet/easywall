@@ -1,0 +1,317 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  # v2.22.0, v2.23.0 and v2.23.1 were all tagged on a main commit whose Build run
+  # was red — a flaky check nobody saw, because a pull request's green run says
+  # nothing about the run of the merged tree. Required checks stop a knowingly
+  # red merge; this stops a release of one. It waits for every run main started
+  # for the tagged commit and refuses the tag unless all of them succeeded.
+  main-is-green:
+    name: main is green at the tag
+    runs-on: ubuntu-26.04
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: the tagged commit is on main, and main's runs of it passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$SHA" origin/main \
+            || { echo "::error::$GITHUB_REF_NAME ($SHA) is not a commit on main"; exit 1; }
+          # Build, Test and Security run on every push to main; Docs and
+          # Publish edge are counted when they ran. 45 minutes covers a Build
+          # that started when the tag did.
+          for _ in $(seq 1 90); do
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$SHA&event=push&per_page=100" \
+              --jq '[.workflow_runs[] | select(.head_branch == "main") | {name, status, conclusion, url: .html_url}]')
+            missing=$(jq -r '[("Build","Test","Security") as $w | select(all(.[]; .name != $w)) | $w] | join(", ")' <<<"$runs")
+            pending=$(jq '[.[] | select(.status != "completed")] | length' <<<"$runs")
+            if [ -z "$missing" ] && [ "$pending" = 0 ]; then
+              red=$(jq -r '.[] | select(.conclusion != "success") | "\(.name): \(.conclusion) \(.url)"' <<<"$runs")
+              [ -z "$red" ] || { echo "::error::main is not green at $SHA:"; echo "$red"; exit 1; }
+              jq -r '.[] | "ok  \(.name)"' <<<"$runs"
+              exit 0
+            fi
+            echo "waiting: missing [${missing:-none}], $pending still running"
+            sleep 30
+          done
+          echo "::error::main's runs of $SHA did not finish within 45 minutes"
+          exit 1
+
+  # GoReleaser names everything after the tag and publishes the release and the
+  # :latest images; the Debian legs take their version from debian/changelog and
+  # used to be the only place that compared it with the tag — after all of that
+  # was out. A tag the tree does not agree with published a release with no .deb,
+  # and /releases/latest/download/easywall_amd64.deb answered 404. So the tree
+  # is asked first. CurrentVersion and docs/_config.yml are held to
+  # debian/changelog by unit tests, which main-is-green requires.
+  tag-matches-the-tree:
+    name: the tag is the version the tree declares
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: debian/changelog, version.go and CHANGELOG.md name the tag
+        run: |
+          set -euo pipefail
+          want="${GITHUB_REF_NAME#v}"
+          fail=0
+          deb=$(sed -n '1s/^easywall (\([^)]*\)).*/\1/p' debian/changelog)
+          go=$(sed -n 's/^var CurrentVersion = "\(.*\)"$/\1/p' internal/shared/version.go)
+          # The newest released heading, the one under [Unreleased].
+          log=$(sed -n '/^## \[[0-9]/{s/^## \[\([^]]*\)\].*/\1/p;q}' CHANGELOG.md)
+          for pair in "debian/changelog=$deb" "internal/shared/version.go=$go" "CHANGELOG.md=$log"; do
+            if [ "${pair#*=}" = "$want" ]; then
+              echo "ok  ${pair%%=*} says $want"
+            else
+              echo "::error::${pair%%=*} says '${pair#*=}', the tag is $want"
+              fail=1
+            fi
+          done
+          exit $fail
+
+  goreleaser:
+    name: GoReleaser
+    needs: [main-is-green, tag-matches-the-tree]
+    runs-on: ubuntu-26.04
+
+    # Map secrets to env vars — secrets context is not available in step `if`,
+    # but env context is. Lets us conditionally skip non-GHCR registry logins
+    # when their tokens are not configured.
+    env:
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+      QUAY_TOKEN: ${{ secrets.QUAY_TOKEN }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Set up QEMU (for arm64 Docker builds)
+        uses: docker/setup-qemu-action@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Log in to Docker Hub
+        if: env.DOCKERHUB_TOKEN != ''
+        uses: docker/login-action@v4
+        with:
+          registry: docker.io
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Log in to Quay.io
+        if: env.QUAY_TOKEN != ''
+        uses: docker/login-action@v4
+        with:
+          registry: quay.io
+          username: ${{ secrets.QUAY_USERNAME }}
+          password: ${{ secrets.QUAY_TOKEN }}
+
+      - name: Run GoReleaser
+        uses: goreleaser/goreleaser-action@v7
+        with:
+          version: v2.20.4
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Forwarded to .goreleaser.yaml templates so the Docker Hub and
+          # Quay image names can pull their namespace from a single secret
+          # rather than being hardcoded.
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          # Empty when Quay is not configured, which disables that push in
+          # .goreleaser.yaml rather than failing the release at the last step.
+          QUAY_NAMESPACE: ${{ secrets.QUAY_NAMESPACE }}
+          # Set the repository variable QUAY_SKIP to "1" to publish without Quay —
+          # the escape hatch for a rejected or expired robot token, so a mirror
+          # cannot hold up a release.
+          QUAY_SKIP: ${{ vars.QUAY_SKIP }}
+
+  # ── The Debian package, published as a release asset ─────────────────────
+  #
+  # installation/debian.md has told operators to run
+  #
+  #     wget .../releases/latest/download/easywall_amd64.deb
+  #
+  # since the package existed, and that URL has always been a 404: no release
+  # has ever carried a .deb. It was built by the Build workflow and uploaded as
+  # a CI artefact, which expires after seven days and cannot be fetched without
+  # a GitHub login — so the documented install path for the platform easywall
+  # targets first has never worked for anyone.
+  #
+  # Deliberately dpkg-buildpackage rather than GoReleaser's nfpm: debian/ is the
+  # one description of this package — permissions, postinst, units, logrotate —
+  # and the Build workflow installs *that* package on every pull request and
+  # checks the layout it produces. A second definition in .goreleaser.yaml would
+  # be a second thing to keep in step, and the release would ship the copy
+  # nobody tests. Two definitions of one artefact is how a package comes to
+  # contain no binaries.
+  #
+  # One leg per architecture on its own native runner, matching the images: the
+  # container is published for linux/amd64 and linux/arm64, and a package for
+  # only one of them leaves the hosts a small firewall interface is most at home
+  # on — a Pi, an arm64 VPS — with no dpkg path at all. Nothing is cross-built;
+  # debian/control is `Architecture: any` and the runner decides.
+  debian:
+    name: Debian Package (${{ matrix.arch }})
+    needs: goreleaser
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      # No npm: web/static/style.css is committed and the assets job guarantees
+      # it matches its source. See the same note in build.yml.
+      - name: Install build tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y devscripts debhelper
+
+      - name: Build .deb
+        env:
+          DEB_BUILD_OPTIONS: nocheck
+        run: dpkg-buildpackage -us -uc -b -d
+
+      # The check that would have caught the package shipping without its
+      # binaries, at the moment it is about to be published rather than three
+      # releases later. Cheap, and it asks the artefact rather than the build.
+      - name: The package contains what it is for
+        run: |
+          set -euo pipefail
+          deb=$(ls ../easywall_*.deb)
+          echo "built $deb"
+          dpkg-deb --contents "$deb" | grep -E ' \./usr/sbin/easywall-(core|web)$' || {
+            echo "::error::$deb contains no binaries — refusing to publish it"
+            dpkg-deb --contents "$deb"
+            exit 1
+          }
+          want="${GITHUB_REF_NAME#v}"
+          got=$(dpkg-deb --field "$deb" Version)
+          [ "$got" = "$want" ] || {
+            echo "::error::the package says $got but the tag is $want"
+            exit 1
+          }
+          # The asset is named by architecture, so the architecture has to be
+          # checked before the name is chosen — otherwise a swapped matrix
+          # publishes an amd64 package as easywall_arm64.deb and the first
+          # person to find out is whoever installs it.
+          arch=$(dpkg-deb --field "$deb" Architecture)
+          [ "$arch" = "${{ matrix.arch }}" ] || {
+            echo "::error::$deb is Architecture=$arch, this leg builds ${{ matrix.arch }}"
+            exit 1
+          }
+          dpkg-deb --fsys-tarfile "$deb" | tar -xO ./usr/sbin/easywall-core > /tmp/core
+          kind=$(file /tmp/core)
+          echo "$kind"
+          case "$arch" in
+            amd64) grep -q "x86-64" <<<"$kind" ;;
+            arm64) grep -q "aarch64" <<<"$kind" ;;
+          esac || {
+            echo "::error::the binary inside the $arch package is not $arch"
+            exit 1
+          }
+          echo "ok  $deb is $arch, version $got, and carries a $arch binary"
+
+      # A stable name, because the documented command asks for exactly this file
+      # under /releases/latest/download/. The version is in the package metadata
+      # and in `dpkg -l`, where it belongs.
+      - name: Publish it on the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cp ../easywall_*.deb "easywall_${{ matrix.arch }}.deb"
+          gh release upload "$GITHUB_REF_NAME" "easywall_${{ matrix.arch }}.deb" --clobber
+          echo "uploaded easywall_${{ matrix.arch }}.deb to $GITHUB_REF_NAME"
+
+  announce:
+    name: Announce on Discord
+    needs: [goreleaser, debian]
+    runs-on: ubuntu-26.04
+    # Best-effort on purpose: the release is published and its assets are
+    # uploaded by the time this runs. A Discord outage must not colour a good
+    # release red — it is reported as a warning and nothing else.
+    continue-on-error: true
+    # The secret is mapped to env at job level deliberately. The `secrets`
+    # context is NOT available in a step's `if:` — only `env` is — so
+    # `if: ${{ secrets.DISCORD_WEBHOOK != '' }}` would never be true and the job
+    # would silently never post, which is the failure mode this job exists to
+    # remove.
+    env:
+      WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+      TAG: ${{ github.ref_name }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Post the release
+        # No secret, no post — a fork, or a clone with no webhook configured,
+        # skips this rather than failing on an empty URL.
+        if: env.WEBHOOK != ''
+        run: |
+          set -euo pipefail
+          # jq builds the JSON so a quote or a backtick in any interpolated
+          # value cannot break out of the payload.
+          payload=$(jq -n \
+            --arg title "easywall ${TAG#v}" \
+            --arg url "https://github.com/${REPO}/releases/tag/${TAG}" \
+            '{
+               username: "easywall",
+               embeds: [{
+                 title: $title,
+                 url: $url,
+                 color: 3776250,
+                 description: "A new release is out. The full account is in the release notes; the `.deb` for amd64 and arm64 is on the release page, and the images are on GHCR, Docker Hub and Quay.",
+                 footer: { text: "Every apply reverts itself after 120 seconds unless you confirm it." }
+               }]
+             }')
+          code=$(curl -sS -o /tmp/discord.out -w '%{http_code}' \
+                 -H 'Content-Type: application/json' \
+                 -X POST -d "$payload" "$WEBHOOK")
+          echo "Discord responded $code"
+          if [ "$code" != "204" ] && [ "$code" != "200" ]; then
+            cat /tmp/discord.out
+            exit 1
+          fi

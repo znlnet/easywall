@@ -1,0 +1,14 @@
+### 2026-12-07 18:41:20
+- **修改原因**：为 Easywall 的 Web 管理界面提供简体中文。
+- **涉及文件**：[`CONTRIBUTING.md`, `README.md`, `docs/_docs/configuration.md`, `docs/_docs/contributing.md`, `docs/_docs/index.md`, `docs/index.md`, `docs/schemas/web.schema.json`, `internal/web/i18n_docs_test.go`, `locales/status.json`, `locales/zh.json`]
+- **具体变更**：新增 934 个简体中文界面词条，纳入语言切换和配置校验，同步更新语言列表及测试，译文状态标记为待校对。
+
+### 2026-12-07 18:41:20
+- **修改原因**：便于在验证器中区分多台 Easywall 服务器的动态验证码条目。
+- **涉及文件**：[`internal/web/handler_2fa.go`, `internal/web/handler_firstrun.go`, `internal/web/totp.go`, `internal/web/totp_test.go`]
+- **具体变更**：首次设置和密码页生成的二维码使用 easywall-服务器IP 作为发行方和标签前缀，覆盖 IPv4、IPv6 和域名访问场景，保留既有验证码验证流程。
+
+### 2026-12-07 18:50:21
+- **修改原因**：通过一键安装脚本安装自己仓库中的 Easywall 版本。
+- **涉及文件**：[`install.sh`, `README.md`, `docs/_docs/installation/debian.md`]
+- **具体变更**：新增 Debian 和 Ubuntu 安装脚本，从 znlnet/easywall 的 main 分支下载源码，校验构建所用的 Go 工具链，使用现有 Debian 打包流程安装或更新，并同步安装文档。
