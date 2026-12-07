@@ -11,8 +11,9 @@ curl -fsSL https://raw.githubusercontent.com/znlnet/easywall/main/install.sh -o 
 ```
 
 The installer supports Debian and Ubuntu hosts running systemd on `amd64` or
-`arm64`. It downloads the `main` branch of `znlnet/easywall`, builds the
-Debian package, and installs it with APT. Run the same command to update.
+`arm64`. It downloads the prebuilt Debian package from the latest release of
+`znlnet/easywall`, checks its SHA-256 checksum, and installs it with APT. Run
+the same command to update.
 
 Then open `https://<server>:12227` and complete the
 [setup]({{ '/docs/installation/first-run/' | relative_url }}). The setup token it

@@ -12,3 +12,8 @@
 - **修改原因**：通过一键安装脚本安装自己仓库中的 Easywall 版本。
 - **涉及文件**：[`install.sh`, `README.md`, `docs/_docs/installation/debian.md`]
 - **具体变更**：新增 Debian 和 Ubuntu 安装脚本，从 znlnet/easywall 的 main 分支下载源码，校验构建所用的 Go 工具链，使用现有 Debian 打包流程安装或更新，并同步安装文档。
+
+### 2026-12-07 23:32:31
+- **修改原因**：让 GitHub Actions 构建和发布预编译安装包，服务器通过一键脚本直接安装。
+- **涉及文件**：[`.github/workflows/release.yml`, `install.sh`, `README.md`, `docs/_docs/installation/debian.md`]
+- **具体变更**：为 znlnet/easywall 增加手动发布入口，沿用标签发布和 Build、Test、Security 门禁，在两个架构都构建成功后发布 .deb 与 SHA-256 清单。安装脚本改为从本仓库的同一个发布版本下载、校验并安装预编译包。

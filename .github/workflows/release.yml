@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - "v*.*.*"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -17,6 +18,7 @@ jobs:
   # for the tagged commit and refuses the tag unless all of them succeeded.
   main-is-green:
     name: main is green at the tag
+    if: github.event_name != 'workflow_dispatch' || (github.repository == 'znlnet/easywall' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-26.04
     permissions:
       actions: read
@@ -33,12 +35,14 @@ jobs:
           set -euo pipefail
           git merge-base --is-ancestor "$SHA" origin/main \
             || { echo "::error::$GITHUB_REF_NAME ($SHA) is not a commit on main"; exit 1; }
-          # Build, Test and Security run on every push to main; Docs and
-          # Publish edge are counted when they ran. 45 minutes covers a Build
-          # that started when the tag did.
+          # The fork's Debian release uses only Build, Test and Security.
+          # Upstream also checks Docs and Publish edge when they ran.
           for _ in $(seq 1 90); do
             runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$SHA&event=push&per_page=100" \
               --jq '[.workflow_runs[] | select(.head_branch == "main") | {name, status, conclusion, url: .html_url}]')
+            if [[ "$GITHUB_REPOSITORY" == "znlnet/easywall" ]]; then
+              runs=$(jq '[.[] | select(.name == "Build" or .name == "Test" or .name == "Security")]' <<<"$runs")
+            fi
             missing=$(jq -r '[("Build","Test","Security") as $w | select(all(.[]; .name != $w)) | $w] | join(", ")' <<<"$runs")
             pending=$(jq '[.[] | select(.status != "completed")] | length' <<<"$runs")
             if [ -z "$missing" ] && [ "$pending" = 0 ]; then
@@ -65,9 +69,12 @@ jobs:
     runs-on: ubuntu-26.04
     permissions:
       contents: read
+    outputs:
+      tag: ${{ steps.release-version.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
       - name: debian/changelog, version.go and CHANGELOG.md name the tag
+        id: release-version
         run: |
           set -euo pipefail
           want="${GITHUB_REF_NAME#v}"
@@ -76,6 +83,13 @@ jobs:
           go=$(sed -n 's/^var CurrentVersion = "\(.*\)"$/\1/p' internal/shared/version.go)
           # The newest released heading, the one under [Unreleased].
           log=$(sed -n '/^## \[[0-9]/{s/^## \[\([^]]*\)\].*/\1/p;q}' CHANGELOG.md)
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            want="$deb"
+            [[ "$want" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+              echo "::error::debian/changelog must declare a stable version for a manual release"
+              exit 1
+            }
+          fi
           for pair in "debian/changelog=$deb" "internal/shared/version.go=$go" "CHANGELOG.md=$log"; do
             if [ "${pair#*=}" = "$want" ]; then
               echo "ok  ${pair%%=*} says $want"
@@ -84,10 +98,12 @@ jobs:
               fail=1
             fi
           done
-          exit $fail
+          [ "$fail" = 0 ] || exit 1
+          printf 'tag=v%s\n' "$want" >> "$GITHUB_OUTPUT"
 
   goreleaser:
     name: GoReleaser
+    if: github.repository != 'znlnet/easywall'
     needs: [main-is-green, tag-matches-the-tree]
     runs-on: ubuntu-26.04
 
@@ -183,7 +199,13 @@ jobs:
   # debian/control is `Architecture: any` and the runner decides.
   debian:
     name: Debian Package (${{ matrix.arch }})
-    needs: goreleaser
+    needs: [main-is-green, tag-matches-the-tree, goreleaser]
+    if: >-
+      ${{ !cancelled() &&
+          needs.main-is-green.result == 'success' &&
+          needs.tag-matches-the-tree.result == 'success' &&
+          (needs.goreleaser.result == 'success' ||
+           (github.repository == 'znlnet/easywall' && needs.goreleaser.result == 'skipped')) }}
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -220,6 +242,8 @@ jobs:
       # binaries, at the moment it is about to be published rather than three
       # releases later. Cheap, and it asks the artefact rather than the build.
       - name: The package contains what it is for
+        env:
+          RELEASE_TAG: ${{ needs.tag-matches-the-tree.outputs.tag }}
         run: |
           set -euo pipefail
           deb=$(ls ../easywall_*.deb)
@@ -229,7 +253,7 @@ jobs:
             dpkg-deb --contents "$deb"
             exit 1
           }
-          want="${GITHUB_REF_NAME#v}"
+          want="${RELEASE_TAG#v}"
           got=$(dpkg-deb --field "$deb" Version)
           [ "$got" = "$want" ] || {
             echo "::error::the package says $got but the tag is $want"
@@ -260,6 +284,7 @@ jobs:
       # under /releases/latest/download/. The version is in the package metadata
       # and in `dpkg -l`, where it belongs.
       - name: Publish it on the release
+        if: github.repository != 'znlnet/easywall'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -267,6 +292,64 @@ jobs:
           cp ../easywall_*.deb "easywall_${{ matrix.arch }}.deb"
           gh release upload "$GITHUB_REF_NAME" "easywall_${{ matrix.arch }}.deb" --clobber
           echo "uploaded easywall_${{ matrix.arch }}.deb to $GITHUB_REF_NAME"
+
+      - name: Name the fork's release package
+        if: github.repository == 'znlnet/easywall'
+        run: cp ../easywall_*.deb "easywall_${{ matrix.arch }}.deb"
+
+      - name: Upload the fork's release package
+        if: github.repository == 'znlnet/easywall'
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-debian-${{ matrix.arch }}
+          path: easywall_${{ matrix.arch }}.deb
+          if-no-files-found: error
+
+  publish-fork-debian:
+    name: Publish fork Debian packages
+    if: github.repository == 'znlnet/easywall'
+    needs: [debian, tag-matches-the-tree]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-debian-*
+          merge-multiple: true
+          path: dist
+
+      - name: Publish both packages and checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.tag-matches-the-tree.outputs.tag }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          if tag_commit=$(gh api "repos/$repo/commits/$RELEASE_TAG" --jq .sha 2>/dev/null); then
+            [ "$tag_commit" = "$GITHUB_SHA" ] || {
+              echo "::error::$RELEASE_TAG already points to a different commit"
+              exit 1
+            }
+          elif [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            echo "::error::Could not verify the release tag"
+            exit 1
+          fi
+
+          cd dist
+          sha256sum easywall_amd64.deb easywall_arm64.deb > SHA256SUMS
+          if is_draft=$(gh release view "$RELEASE_TAG" --repo "$repo" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [[ "$is_draft" == "false" ]]; then
+              echo "::notice::$RELEASE_TAG is already published"
+              exit 0
+            fi
+          else
+            gh release create "$RELEASE_TAG" --repo "$repo" --target "$GITHUB_SHA" \
+              --title "Easywall $RELEASE_TAG" --generate-notes --draft
+          fi
+          gh release upload "$RELEASE_TAG" --repo "$repo" --clobber \
+            easywall_amd64.deb easywall_arm64.deb SHA256SUMS
+          gh release edit "$RELEASE_TAG" --repo "$repo" --draft=false --latest
 
   announce:
     name: Announce on Discord
