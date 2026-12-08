@@ -1,3 +1,9 @@
+easywall (2.30.1) unstable; urgency=medium
+
+  * Mark the Simplified Chinese translation as reviewed.
+
+ -- 吴云辉 <wyhlgx@gmail.com>  Tue, 08 Dec 2026 08:11:54 +0800
+
 easywall (2.30.0) unstable; urgency=medium
 
   * Simplified Chinese locale, complete against en.json: every key present,

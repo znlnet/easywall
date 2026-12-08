@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.30.1] — 2026-12-08
+
+**The Simplified Chinese translation has been reviewed.**
+
+### Changed
+
+- The language menu displays 简体中文 without the unreviewed label.
+
 ## [2.30.0] — 2026-12-07
 
 **The fork's first release: Simplified Chinese, an installer that builds from this repository, and CI that goes green without upstream's secrets.**
@@ -3202,7 +3210,8 @@ After explicit configuration the following ICMPv6 types are allowed additionally
 - easywall Firewall Core Part running as root user finished
 - The New easywall will be one part running as root and one part running as easywall user which has access to config files.
 
-[Unreleased]: https://github.com/znlnet/easywall/compare/v2.30.0...HEAD
+[Unreleased]: https://github.com/znlnet/easywall/compare/v2.30.1...HEAD
+[2.30.1]: https://github.com/znlnet/easywall/compare/v2.30.0...v2.30.1
 [2.30.0]: https://github.com/znlnet/easywall/releases/tag/v2.30.0
 [2.29.2]: https://github.com/jp1337/easywall/compare/v2.29.1...v2.29.2
 [2.29.1]: https://github.com/jp1337/easywall/compare/v2.29.0...v2.29.1

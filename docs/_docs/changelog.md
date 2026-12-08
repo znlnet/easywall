@@ -16,6 +16,7 @@ until you open them. This page is generated from
 which is the file GitHub and the release tooling read.
 
 <nav class="changelog-versions" aria-label="Versions">
+  <a href="#2.30.1">2.30.1</a>
   <a href="#2.30.0">2.30.0</a>
   <a href="#2.29.2">2.29.2</a>
   <a href="#2.29.1">2.29.1</a>
@@ -88,7 +89,18 @@ which is the file GitHub and the release tooling read.
   addEventListener('hashchange', openTarget);
 </script>
 
-<details open id="2.30.0" markdown="1">
+<details open id="2.30.1" markdown="1">
+<summary><strong>2.30.1</strong> · 2026-12-08 — The Simplified Chinese translation has been reviewed</summary>
+
+### Changed
+
+- The language menu displays 简体中文 without the unreviewed label.
+
+[See the code changes between 2.30.0 and 2.30.1](https://github.com/znlnet/easywall/compare/v2.30.0...v2.30.1)
+
+</details>
+
+<details id="2.30.0" markdown="1">
 <summary><strong>2.30.0</strong> · 2026-12-07 — The fork's first release: Simplified Chinese, an installer that builds from this repository, and CI that goes green without upstream's secrets</summary>
 
 ### Added

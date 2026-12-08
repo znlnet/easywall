@@ -43,7 +43,7 @@ nftables 之上的一层 Web 界面，它不会把你锁在门外：**每一次�
 
 | | |
 |---|---|
-| **简体中文界面** | `locales/zh.json` 与 `en.json` 的键集完全一致：没有缺失的键、没有多余的键、没有空字符串、没有重复 id。七个条目有意与英文相同，因为它们是协议名（`ports_udp`、`ports_tcp`、`settings_docker`、`settings_ipv6`、`port_range_hint`、`blocked_detail_ttl`、`firstrun_ipv6`）。语言选择器像对待其他语言一样提供它，登录之前也能切换；`locales/status.json` 把它标为 `reviewed: false`，覆盖率报告会统计它，而不是把它藏起来 |
+| **简体中文界面** | `locales/zh.json` 与 `en.json` 的键集完全一致：没有缺失的键、没有多余的键、没有空字符串、没有重复 id。七个条目有意与英文相同，因为它们是协议名（`ports_udp`、`ports_tcp`、`settings_docker`、`settings_ipv6`、`port_range_hint`、`blocked_detail_ttl`、`firstrun_ipv6`）。简体中文译文已核验，登录前也可在语言菜单切换 |
 | **面向本仓库的安装** | [`install.sh`](install.sh) 从本仓库的 GitHub Releases 下载预编译的 `.deb`，按架构校验并用 APT 安装。支持运行 systemd 的 Debian 和 Ubuntu（`amd64`、`arm64`）。安装文档见 [Debian 与 Ubuntu](docs/_docs/installation/debian.md) |
 | **TOTP 带上主机名** | 注册用的 URI 现在写出主机（`easywall-<host>`），因此同一个验证器 App 里的两台 easywall 不会再产生两个无法区分、互相覆盖的条目 |
 | **自动发布 Debian 安装包** | `Build`、`Test` 和 `Security` 通过后，Release 工作流为两个架构构建安装包并发布校验清单。本仓库的 Debian 发布独立于文档部署和上游容器镜像发布 |

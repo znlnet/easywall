@@ -22,3 +22,8 @@
 - **修改原因**：首次运行 Release 时，两种架构的包构建成功，但发布任务随跳过的 GoReleaser 一同跳过。
 - **涉及文件**：[`.github/workflows/release.yml`]
 - **具体变更**：发布任务显式检查版本校验、Debian 构建和取消状态，在 znlnet/easywall 的前置检查均通过时发布安装包。
+
+### 2026-12-08 08:11:54
+- **修改原因**：用户已核验简体中文译文，需要从语言菜单移除待核验标记并更新版本。
+- **涉及文件**：[`locales/status.json`, `README.md`, `internal/shared/version.go`, `debian/changelog`, `CHANGELOG.md`, `docs/_config.yml`, `docs/_docs/changelog.md`]
+- **具体变更**：将简体中文状态设为已核验并更新文档，统一应用、Debian 安装包和文档版本为 2.30.1。
