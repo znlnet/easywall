@@ -27,3 +27,8 @@
 - **修改原因**：用户已核验简体中文译文，需要从语言菜单移除待核验标记并更新版本。
 - **涉及文件**：[`locales/status.json`, `README.md`, `internal/shared/version.go`, `debian/changelog`, `CHANGELOG.md`, `docs/_config.yml`, `docs/_docs/changelog.md`]
 - **具体变更**：将简体中文状态设为已核验并更新文档，统一应用、Debian 安装包和文档版本为 2.30.1。
+
+### 2026-12-08 08:20:07
+- **修改原因**：Debian 更新日志的签名触发仓库个人邮箱检查。
+- **涉及文件**：[`debian/changelog`]
+- **具体变更**：将 2.30.1 更新日志的签名改为仓库维护者的 GitHub noreply 地址。
