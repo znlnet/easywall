@@ -28,7 +28,7 @@
     },
     {
       "customType": "regex",
-      "description": "The prose that tells a contributor which Go to install. Anchored on the trailing '+' so it cannot touch the five sentences about net/http.CrossOriginProtection — those say which release the API appeared in, and that stays 1.25 for ever. Versioning is `docker`, not `npm`: these pins carry two components, and `1.26` is not a valid semver version — under npm versioning Renovate found the dependency, listed it on the dashboard and returned an empty candidate set, so the first real toolchain bump moved go.mod and the Dockerfile and silently left every pin below behind. Docker versioning treats a truncated version as a version.",
+      "description": "The prose that tells a contributor which Go to install. Anchored on the trailing '+' so it cannot touch the sentences about net/http.CrossOriginProtection — those say which release the API appeared in, and that stays 1.25 for ever. Versioning is `docker`, not `npm`: these pins carry two components, and `1.26` is not a valid semver version — under npm versioning Renovate found the dependency, listed it on the dashboard and returned an empty candidate set, so the first real toolchain bump moved go.mod and the Dockerfile and silently left every pin below behind. Docker versioning treats a truncated version as a version.",
       "managerFilePatterns": [
         "/^README\\.md$/",
         "/^CONTRIBUTING\\.md$/",
@@ -68,14 +68,12 @@
     },
     {
       "customType": "regex",
-      "description": "The three pins that carry no '+': the stack table in README, the badge on the docs landing page, and the install-choice diagram source. The diagram needs re-rendering after a bump — see the note on the Go toolchain rule. Versioning is `docker`, not `npm`: these pins carry two components, and `1.26` is not a valid semver version — under npm versioning Renovate found the dependency, listed it on the dashboard and returned an empty candidate set, so the first real toolchain bump moved go.mod and the Dockerfile and silently left every pin below behind. Docker versioning treats a truncated version as a version.",
+      "description": "The pins without a trailing '+': the Go version on the docs landing page and in the install-choice diagram source. The diagram needs re-rendering after a bump — see the note on the Go toolchain rule. Versioning is `docker`, not `npm`: these pins carry two components, and `1.26` is not a valid semver version — under npm versioning Renovate found the dependency, listed it on the dashboard and returned an empty candidate set, so the first real toolchain bump moved go.mod and the Dockerfile and silently left every pin below behind. Docker versioning treats a truncated version as a version.",
       "managerFilePatterns": [
-        "/^README\\.md$/",
         "/^docs/index\\.md$/",
         "/^docs/_diagrams/install-choice\\.mmd$/"
       ],
       "matchStrings": [
-        "\\| Go (?<currentValue>\\d+\\.\\d+), single binary \\|",
         "<strong>Go (?<currentValue>\\d+\\.\\d+)</strong>",
         "Go (?<currentValue>\\d+\\.\\d+), no runtime dependencies",
         "From source<br/>Go (?<currentValue>\\d+\\.\\d+) \\+ make"

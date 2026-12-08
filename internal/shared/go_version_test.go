@@ -65,8 +65,7 @@ func TestGoToolchainIsTheSameEverywhere(t *testing.T) {
 			pattern string
 		}{
 			{[]string{"CONTRIBUTING.md"}, `Install Go ([0-9.]+)\+`},
-			{[]string{"README.md"}, `From source — Go ([0-9.]+)\+`},
-			{[]string{"README.md"}, `\| Go ([0-9.]+), single binary \|`},
+			{[]string{"README.md"}, `先安装 Go ([0-9.]+)\+`},
 			{[]string{"docs", "index.md"}, `<strong>Go ([0-9.]+)</strong>`},
 			{[]string{"docs", "index.md"}, `Go ([0-9.]+), no runtime dependencies`},
 			{[]string{"docs", "_docs", "installation", "manual.md"}, `Go ([0-9.]+)\+ on the \*\*build\*\* machine`},
@@ -150,13 +149,12 @@ func TestGoToolchainIsTheSameEverywhere(t *testing.T) {
 // A version arriving in Go is a fact about that release, not a requirement.
 //
 // net/http.CrossOriginProtection appeared in Go 1.25 and will have appeared in
-// Go 1.25 for ever; five pages say so. A regex over "Go 1.25" — in renovate.json
+// Go 1.25 for ever. A regex over "Go 1.25" — in renovate.json
 // or in a careless edit here — would rewrite them into a lie the next time the
 // toolchain moves. This test states which sentences are off limits.
 func TestTheCSRFClaimNamesTheReleaseItArrivedIn(t *testing.T) {
 	const arrived = "1.25"
 	for _, f := range [][]string{
-		{"README.md"},
 		{"SECURITY.md"},
 		{"docs", "_docs", "security.md"},
 		{"docs", "_docs", "configuration.md"},
@@ -285,7 +283,7 @@ func TestRenovateEditsOnlyTheGoPinsItShould(t *testing.T) {
 
 	// And the filter above must not be what makes this test pass. The count is
 	// exact, not just non-zero: docs-tech/dependencies.md says "three Go
-	// customManagers" (debian/control, the trailing-`+` prose, and the four
+	// customManagers" (debian/control, the trailing-`+` prose, and the three
 	// pins without one), and a fourth appearing — or one of the three losing its
 	// `depNameTemplate` — is a change of scope this test should not shrug at.
 	const wantGoManagers = 3

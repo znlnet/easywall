@@ -32,3 +32,8 @@
 - **修改原因**：Debian 更新日志的签名触发仓库个人邮箱检查。
 - **涉及文件**：[`debian/changelog`]
 - **具体变更**：将 2.30.1 更新日志的签名改为仓库维护者的 GitHub noreply 地址。
+
+### 2026-12-08 09:21:20
+- **修改原因**：按要求精简 README，让读者直接找到上游来源、本仓库改动及两种安装命令。
+- **涉及文件**：[`README.md`, `internal/shared/go_version_test.go`, `renovate.json`, `docs-tech/dependencies.md`]
+- **具体变更**：移除 README 中的徽章和展开说明，保留上游链接、改动清单以及从预编译包或源码安装的步骤。同步更新 Go 版本检查和 Renovate 规则，继续跟踪源码安装所需的 Go 版本。
