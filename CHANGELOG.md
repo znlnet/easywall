@@ -5,56 +5,53 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.30.1] — 2026-12-08
+## [2.29.4] — 2026-12-12
 
-**The Simplified Chinese translation has been reviewed.**
+**Built with Go 1.27.5.**
+
+### Security
+
+- **Built with Go 1.27.5 and `golang.org/x/net` 0.64.0**, which fix six
+  advisories `govulncheck` finds reachable in 2.29.3: GO-2026-7037, -7049 and
+  -7051 (`net/http`), -7052 (HTTP/2, in the standard library and in x/net),
+  -7039 (`mime/multipart`), -7038 (`encoding/json`). `easywall-web` serves
+  HTTP with `net/http`.
+- `golang.org/x/crypto` 0.61.0, `golang.org/x/sys` 0.51.0,
+  `golang.org/x/text` 0.45.0.
 
 ### Changed
 
-- The language menu displays 简体中文 without the unreviewed label.
+- Country flags from flag-icons 7.8.0.
 
-## [2.30.0] — 2026-12-07
+## [2.29.3] — 2026-12-08
 
-**The fork's first release: Simplified Chinese, an installer that builds from this repository, and CI that goes green without upstream's secrets.**
+**Built with Go 1.27.4, on Alpine 3.25.**
+
+### Security
+
+- **Built with Go 1.27.4**, which fixes an HTTP/1 server crash in `net/http`
+  (GO-2026-6859, CVE-2026-97054). `govulncheck` finds it reachable in 2.29.2:
+  `easywall-web` serves HTTP/1 with `net/http`.
+- **The image is based on Alpine 3.25** (was 3.24.3): OpenSSL 3.5.10, expat
+  2.11.0, zlib 1.4, BusyBox 1.38.0. 2.29.2's image is flagged for fixed
+  advisories in all four, seven of them high; 2.29.2 images stay flagged until
+  replaced.
+- `golang.org/x/crypto` 0.60.0, `golang.org/x/net` 0.63.0. No advisory
+  against the packages easywall links (`acme`, `argon2`, `idna`, `bpf`).
 
 ### Added
 
-- **Simplified Chinese** (`locales/zh.json`) — every key `en.json` carries, with
-  the same key set: nothing missing, nothing extra, no empty string, no duplicate
-  id. Seven strings are deliberately identical to English because the term is a
-  protocol name (`ports_udp`, `ports_tcp`, `settings_docker`, `settings_ipv6`,
-  `port_range_hint`, `blocked_detail_ttl`, `firstrun_ipv6`). The switcher offers
-  it like any other language, including before sign-in, and
-  `locales/status.json` marks it `reviewed: false` — the coverage report counts
-  it rather than hiding it.
-- **A Debian and Ubuntu installer for this repository** (`install.sh`) — reads
-  this fork's `main` branch, checks the Go toolchain it needs, builds with
-  `dpkg-buildpackage`, and installs or updates the two units. `amd64` and
-  `arm64` only, and it refuses a host without systemd rather than half-working.
-- **A TOTP issuer that names the server** — the enrolment URI now spells the
-  host (`easywall-<host>`), so two easywall hosts in one authenticator app no
-  longer produce two indistinguishable entries.
+- **`cloudflare_web_analytics`** in `web.toml` (env
+  `EASYWALL_WEB_CLOUDFLARE_WEB_ANALYTICS`, default `false`). Behind Cloudflare
+  with Web Analytics on, Cloudflare injects its beacon into every page and the
+  CSP blocked it. On, the key adds `https://static.cloudflareinsights.com` to
+  `script-src` and `https://cloudflareinsights.com` to `connect-src`, nothing
+  else.
 
-### Changed
+### Fixed
 
-- **The edge publisher resolves its own registries.** The merge job built its
-  image list from a fixed Docker Hub entry, so a clone without `DOCKERHUB_*`
-  produced `docker.io//easywall` and failed before the first push. The list is
-  now assembled from `ghcr.io/${{ github.repository }}` plus whichever optional
-  registries are actually configured.
-- **Released images carry the repository that built them.** `.goreleaser.yaml`
-  hard-coded one owner in the image name; it is now
-  `ghcr.io/{{ envOrDefault "GHCR_OWNER" "jp1337" }}/easywall`, fed by
-  `GHCR_OWNER: ${{ github.repository_owner }}`, so the owner's token can push and
-  the upstream default is unchanged.
-- **The release gate no longer waits on optional workflows.** It required every
-  `push` run to succeed, so a clone whose Docs deploy and edge publish are
-  correctly skipped could never release. `Build`, `Test` and `Security` still
-  have to be green; Docs and Publish edge only have to not have failed.
-- **The site deploy is gated on being the site's repository.** It runs when the
-  repository is `jp1337/easywall`, or when the optional `PAGES_DEPLOY` variable
-  says `true`; the legal-page and coverage checks are unchanged and still
-  mandatory wherever it does run.
+- The login limiter's sweeper reads the clock under the limiter's lock. A
+  data race only the race detector saw, in tests.
 
 ## [2.29.2] — 2026-10-30
 
@@ -3210,9 +3207,9 @@ After explicit configuration the following ICMPv6 types are allowed additionally
 - easywall Firewall Core Part running as root user finished
 - The New easywall will be one part running as root and one part running as easywall user which has access to config files.
 
-[Unreleased]: https://github.com/znlnet/easywall/compare/v2.30.1...HEAD
-[2.30.1]: https://github.com/znlnet/easywall/compare/v2.30.0...v2.30.1
-[2.30.0]: https://github.com/znlnet/easywall/releases/tag/v2.30.0
+[Unreleased]: https://github.com/jp1337/easywall/compare/v2.29.4...HEAD
+[2.29.4]: https://github.com/jp1337/easywall/compare/v2.29.3...v2.29.4
+[2.29.3]: https://github.com/jp1337/easywall/compare/v2.29.2...v2.29.3
 [2.29.2]: https://github.com/jp1337/easywall/compare/v2.29.1...v2.29.2
 [2.29.1]: https://github.com/jp1337/easywall/compare/v2.29.0...v2.29.1
 [2.29.0]: https://github.com/jp1337/easywall/compare/v2.28.0...v2.29.0

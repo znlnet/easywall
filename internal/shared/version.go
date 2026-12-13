@@ -27,7 +27,7 @@ import (
 // stylesheet URL never changed across an upgrade even though it is versioned
 // precisely so that it does. `easywall-core --version` prints this, so a build
 // can be checked rather than assumed.
-var CurrentVersion = "2.30.1"
+var CurrentVersion = "2.29.4"
 
 const (
 	// cacheMaxAge is how long a successful check is trusted.
@@ -64,7 +64,7 @@ func ReleaseVersion(describe string) string {
 }
 
 // githubReleasesURL is a var so tests can override it with an httptest server URL.
-var githubReleasesURL = "https://api.github.com/repos/jp1337/easywall/releases/latest"
+var githubReleasesURL = "https://api.github.com/repos/znlnet/easywall/releases/latest"
 
 // VersionInfo holds the result of a version check.
 type VersionInfo struct {
@@ -332,6 +332,10 @@ func loadCache(path string) (*VersionInfo, bool) {
 		return nil, false
 	}
 
+	// Older installations cached the upstream release for up to a day.
+	if strings.HasPrefix(info.ReleaseURL, "https://github.com/jp1337/easywall/") {
+		return nil, false
+	}
 	if _, err := time.Parse(time.RFC3339, info.CheckedAt); err != nil {
 		return nil, false
 	}

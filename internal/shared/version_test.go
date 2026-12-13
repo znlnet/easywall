@@ -326,6 +326,28 @@ func TestIsNewer_DoesNotOfferADowngrade(t *testing.T) {
 	}
 }
 
+func TestCheckerRefreshesUpstreamCacheFromFork(t *testing.T) {
+	if githubReleasesURL != "https://api.github.com/repos/znlnet/easywall/releases/latest" {
+		t.Fatal("update check must use the fork's releases")
+	}
+	path := cachePath(t)
+	writeCache(t, path, &VersionInfo{
+		Latest:     "v98.0.0",
+		ReleaseURL: "https://github.com/jp1337/easywall/releases/tag/v98.0.0",
+		CheckedAt:  time.Now().UTC().Format(time.RFC3339),
+	})
+	const url = "https://github.com/znlnet/easywall/releases/tag/v99.0.0"
+	releaseServer(t, githubRelease{TagName: "v99.0.0", HTMLURL: url})
+	checker := NewChecker(path, true)
+	if checker.Info().Latest != "" {
+		t.Fatal("served the upstream cache")
+	}
+	waitForRefresh(t, checker)
+	if info := checker.Info(); !info.UpdateAvailable || info.ReleaseURL != url {
+		t.Fatalf("expected the fork's release, got %+v", info)
+	}
+}
+
 // --- Fetch and cache primitives -------------------------------------------
 
 func TestFetchLatestRelease_Non200(t *testing.T) {

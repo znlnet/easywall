@@ -25,6 +25,7 @@ jobs:
   # slower than running native amd64 + native arm64 in parallel. Each job
   # uploads its digest as an artifact; the merge job creates the manifest.
   build:
+    if: github.repository == 'jp1337/easywall'
     permissions:
       contents: read
       packages: write

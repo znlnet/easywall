@@ -1,22 +1,18 @@
-easywall (2.30.1) unstable; urgency=medium
+easywall (2.29.4) unstable; urgency=medium
 
-  * Mark the Simplified Chinese translation as reviewed.
+  * Built with Go 1.27.5 and golang.org/x/net 0.64.0: six reachable advisories
+    in net/http, HTTP/2, mime/multipart and encoding/json.
+  * golang.org/x/crypto 0.61.0, x/sys 0.51.0, x/text 0.45.0; flag-icons 7.8.0.
 
- -- znlnet <7299754+znlnet@users.noreply.github.com>  Tue, 08 Dec 2026 08:11:54 +0800
+ -- JP <12394156+jp1337@users.noreply.github.com>  Sat, 12 Dec 2026 12:00:00 +0100
 
-easywall (2.30.0) unstable; urgency=medium
+easywall (2.29.3) unstable; urgency=medium
 
-  * Simplified Chinese locale, complete against en.json: every key present,
-    no empty string, no duplicate id.
-  * Debian and Ubuntu installer for this fork, building from main and
-    installing or updating the two systemd units.
-  * TOTP enrolment names the host, so two servers do not collide in an
-    authenticator app.
-  * CI works on a clone: the edge publisher lists only its own registries,
-    released images take their owner from the repository, and the release
-    gate no longer waits on a skipped Docs or Publish edge run.
+  * Built with Go 1.27.4: net/http HTTP/1 server crash (GO-2026-6859).
+  * Image on Alpine 3.25; golang.org/x/crypto 0.60.0.
+  * cloudflare_web_analytics admits Cloudflare's beacon in the CSP.
 
- -- JP <12394156+jp1337@users.noreply.github.com>  Mon, 07 Dec 2026 22:40:00 +0800
+ -- JP <12394156+jp1337@users.noreply.github.com>  Tue, 08 Dec 2026 12:00:00 +0100
 
 easywall (2.29.2) unstable; urgency=medium
 

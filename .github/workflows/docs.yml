@@ -137,7 +137,7 @@ jobs:
 
   deploy:
     name: Deploy to Pages
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.repository == 'jp1337/easywall'
     runs-on: ubuntu-26.04
     permissions:
       contents: read
