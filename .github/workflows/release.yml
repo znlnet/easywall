@@ -345,6 +345,9 @@ jobs:
         run: |
           set -euo pipefail
           repo="$GITHUB_REPOSITORY"
+          # A tag push may finish after main has moved. Reuse that tag
+          # without requesting permission to create it at an older SHA.
+          tag_args=(--verify-tag)
           if tag_commit=$(gh api "repos/$repo/commits/$RELEASE_TAG" --jq .sha 2>/dev/null); then
             [ "$tag_commit" = "$GITHUB_SHA" ] || {
               echo "::error::$RELEASE_TAG already points to a different commit"
@@ -353,6 +356,8 @@ jobs:
           elif [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
             echo "::error::Could not verify the release tag"
             exit 1
+          else
+            tag_args=(--target "$GITHUB_SHA")
           fi
 
           cd dist
@@ -363,8 +368,9 @@ jobs:
               exit 0
             fi
           else
-            gh release create "$RELEASE_TAG" --repo "$repo" --target "$GITHUB_SHA" \
-              --title "Easywall $RELEASE_TAG" --generate-notes --draft
+            gh release create "$RELEASE_TAG" --repo "$repo" "${tag_args[@]}" \
+              --title "Easywall $RELEASE_TAG" --draft \
+              --notes "同步 [jp1337/easywall $RELEASE_TAG](https://github.com/jp1337/easywall/releases/tag/$RELEASE_TAG)，包含本仓库的简体中文、验证器名称和更新源定制。"
           fi
           gh release upload "$RELEASE_TAG" --repo "$repo" --clobber \
             easywall_amd64.deb easywall_arm64.deb SHA256SUMS
