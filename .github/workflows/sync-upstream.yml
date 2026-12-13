@@ -1,0 +1,32 @@
+name: Sync upstream
+
+on:
+  schedule:
+    - cron: "17 19 * * *" # 03:17 Asia/Shanghai
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/sync-upstream.yml, scripts/sync-upstream.sh]
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+  pull-requests: write
+
+jobs:
+  sync:
+    if: github.repository == 'znlnet/easywall' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Merge the latest stable release after checking its exact commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/sync-upstream.sh

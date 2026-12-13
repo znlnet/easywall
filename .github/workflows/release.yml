@@ -38,8 +38,14 @@ jobs:
           # The fork's Debian release uses only Build, Test and Security.
           # Upstream also checks Docs and Publish edge when they ran.
           for _ in $(seq 1 90); do
-            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$SHA&event=push&per_page=100" \
-              --jq '[.workflow_runs[] | select(.head_branch == "main") | {name, status, conclusion, url: .html_url}]')
+            # A fast-forward by the sync bot has no push runs. The same SHA
+            # already passed the three workflows on its isolated branch.
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$SHA&per_page=100" |
+              jq --arg repo "$GITHUB_REPOSITORY" '[.workflow_runs[] |
+                select((.event == "push" and .head_branch == "main") or
+                  ($repo == "znlnet/easywall" and .event == "workflow_dispatch" and
+                   (.head_branch // "" | startswith("sync/v")))) |
+                {name, status, conclusion, url: .html_url}]')
             if [[ "$GITHUB_REPOSITORY" == "znlnet/easywall" ]]; then
               runs=$(jq '[.[] | select(.name == "Build" or .name == "Test" or .name == "Security")]' <<<"$runs")
             fi
@@ -100,6 +106,15 @@ jobs:
           done
           [ "$fail" = 0 ] || exit 1
           printf 'tag=v%s\n' "$want" >> "$GITHUB_OUTPUT"
+      - name: Verify the upstream release revision
+        if: github.repository == 'znlnet/easywall'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release-version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          upstream=$(gh api "repos/jp1337/easywall/commits/$TAG" --jq .sha)
+          test "$upstream" = "$(cat .github/upstream-revision)"
 
   goreleaser:
     name: GoReleaser

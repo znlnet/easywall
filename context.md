@@ -52,3 +52,13 @@
 - **修改原因**：补记上一条同步检查记录中未显示的工作流文件名。
 - **涉及文件**：[`.github/workflows/build.yml`, `.github/workflows/test.yml`, `.github/workflows/security.yml`, `.github/workflows/docs.yml`, `.github/workflows/publish-edge.yml`]
 - **具体变更**：为同步任务开放三项检查的调度入口，并限定上游专属部署的运行范围。
+
+### 2026-12-13 08:37:05
+- **修改原因**：每日同步官方正式版，检查通过后自动合入并发布，冲突时交由维护者处理。
+- **涉及文件**：[`.github/workflows/sync-upstream.yml`, `scripts/sync-upstream.sh`, `.github/workflows/release.yml`]
+- **具体变更**：按已记录的上游提交三方合并，保留本仓库的工作流和历史记录。冲突时提交草稿 PR。候选分支通过构建、测试和安全检查后快进 main，发布流程核对同一提交的检查结果与官方标签。
+
+### 2026-12-13 08:38:23
+- **修改原因**：同步检查可能与正在执行的正式发布重叠。
+- **涉及文件**：[`scripts/sync-upstream.sh`]
+- **具体变更**：重试尚未发布的版本前检查是否已有运行中的发布任务，避免重复构建。
