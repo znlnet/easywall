@@ -5,9 +5,15 @@ holds the reasoning and the internals behind it — the parts that matter when
 changing the code, not when running it.
 
 The design follows from one decision: **the process reachable from the network
-holds no privilege worth stealing.** A flaw in form parsing or template rendering
-cannot reach the kernel, because the process holding that flaw has no kernel
-access to misuse.
+has no kernel access and cannot read root's files.** What it does have is the
+socket, and the core cannot tell a hijacked web process from the operator: it can
+stage, apply **and** accept rules, and switch the acceptance window off. PANIC and
+RESUME need uid 0. "No privilege worth stealing", as this page said until 2.33,
+was too strong.
+
+An unprivileged process can still reach kernel code through a user namespace,
+nf_tables included. The Debian units close that with `RestrictNamespaces` and a
+system call filter. In the container, seccomp and `no-new-privileges` do.
 
 ## Sessions
 
@@ -85,8 +91,11 @@ password hash it was issued under. There is nothing to revoke server-side in a
 signed cookie, so this is how "changing the password ends every other session"
 works — a session whose fingerprint no longer matches is refused.
 
-The revocation record is in memory. A restart inside the same ten minutes forgets
-it, which is stated on the operator page rather than hidden.
+The revocation record lives in `<data_dir>/web/revoked_sessions.json` and is
+loaded at startup, so a restart inside the same ten minutes no longer forgets a
+logout. Expired entries are dropped from memory on load and on every logout.
+A write that fails is logged and the in-memory revocation still applies for this
+process; a full disk must not stop the operator logging out.
 
 ## Two pieces of login state, two different decisions
 
@@ -319,6 +328,12 @@ sweep frees a slot, every minute, and only a bucket that limits nobody: back to
 the full budget, or idle 15 minutes. The price: a source not yet tracked waits
 while 65,536 others are live.
 
+**Authenticator codes have a second limit, for the account** (`totpBudget`,
+2.33): 20, one returned every ten minutes. Fifteen per address says nothing about
+somebody with a /48, who has 65,536 of the /64s it is counted by: 1,680 codes were
+checked in 20 seconds. Only somebody who already knows the password can use it up,
+and passkeys and recovery codes stay open. In memory, like the other counts.
+
 Each attempt that passes costs a 64 MiB Argon2id run. `argon2Slots` lets one run
 at a time; the rest wait as goroutines, not allocations: ten parallel attempts
 took the process to 668 MiB before, ~200 MB peak after (the Go heap holds about
@@ -331,12 +346,27 @@ a flood that ends in the OOM killer.
 "Five in any ten minutes" means a half-open window: a sixth at exactly +600 s
 gets through, which is the next window.
 
-Only the login path is limited. The rest of the interface is behind
-authentication, and the protection modules in the firewall itself are what limit
-unauthenticated traffic — those are counted per source address in the kernel, in a
-set whose entries expire when a source goes quiet. Four of them held a single
-counter for the whole machine until 2.5.0, which meant the module meant to prevent
-a lockout produced one from a single attacker at negligible cost.
+Only the login path has an unauthenticated limiter. The rest of the interface is
+behind authentication, and the protection modules in the firewall itself are what
+limit unauthenticated traffic — those are counted per source address in the
+kernel, in a set whose entries expire when a source goes quiet. Four of them held
+a single counter for the whole machine until 2.5.0, which meant the module meant
+to prevent a lockout produced one from a single attacker at negligible cost.
+
+Re-authentication is limited too: `requireCurrentPassword` is the
+one gate on every route where a signed-in session submits the current password
+(`/password`, `/password/2fa/begin|disable|recovery`,
+`/password/passkey/begin|remove`); `/password/2fa/confirm`,
+`/password/2fa/enrol-unverified` and `/password/passkey/finish` inherit the gate
+through the pending secret or challenge only a gated begin can issue.
+A wrong current password is charged to that session's identifier — not the
+client address, which a cookie thief can change at will — and after five wrong
+guesses in ten minutes the session's re-authentication routes answer `429`
+until the window passes. The attempt is reserved before the hash runs, so a
+concurrent burst cannot get past the budget. A correct password clears the
+count. The check waits at most `loginHashWait` like the sign-in and answers
+`503` if the Argon2 slot stays busy, and each wrong guess records `login_failed`
+(the refusal records `login_ratelimited`) in the audit log.
 
 ## The one place a string reaches a command
 

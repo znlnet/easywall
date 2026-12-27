@@ -14,7 +14,46 @@
 
 ### 二进制安装
 
+<<<<<<< HEAD
 安装脚本需使用 `curl`，会自动安装本仓库最新正式发布的版本。
+=======
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/img/screens/dashboard-dark.png">
+  <img src="docs/assets/img/screens/dashboard-light.png" alt="The easywall dashboard: firewall status with acceptance state, pending changes and last apply; tiles counting TCP ports, UDP ports, blocklist, allowlist, custom rules and forwarding; and a recent-activity list.">
+</picture>
+
+## The idea
+
+Editing a rule changes nothing. Applying it changes everything — for 120 seconds.
+If the new rules cut your connection you cannot click Confirm, and *not* confirming
+is what brings the old rules back.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagrams/apply-flow-dark.svg">
+  <img src="docs/assets/diagrams/apply-flow-light.svg" alt="State machine: editing leads to Staged, applying leads to Live, confirming within the window leads to Confirmed, and letting the window expire leads to Rolled back, from where the staged edits are still available.">
+</picture>
+
+## Architecture
+
+Two processes. The one exposed to the network has no access to the kernel or to root's files.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagrams/architecture-dark.svg">
+  <img src="docs/assets/diagrams/architecture-light.svg" alt="Browser talks HTTPS to easywall-web, which runs unprivileged; easywall-web talks typed JSON over a Unix socket to easywall-core, which runs as root and speaks netlink to the nftables table inet easywall.">
+</picture>
+
+A complete rewrite of the original easywall — Python, Flask, `iptables` via
+subprocess — which was archived in 2022 after a CVE. Both root causes are gone:
+the privileges live in a different process, and the apply path builds Go structs
+instead of a command line. [How it works →](https://easywall-project.org/architecture/)
+
+## Install
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagrams/install-choice-dark.svg">
+  <img src="docs/assets/diagrams/install-choice-light.svg" alt="Decision tree: just looking leads to demo mode; Debian or Ubuntu leads to the .deb package; already running containers leads to Docker; otherwise build from source.">
+</picture>
+>>>>>>> 9bb500e1c468a3334e3254d58079e7d843cd453c
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/znlnet/easywall/main/install.sh -o easywall-install.sh && bash easywall-install.sh
