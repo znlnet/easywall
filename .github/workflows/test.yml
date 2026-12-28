@@ -41,6 +41,9 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      - name: Uninstall script regression tests
+        run: bash scripts/test-uninstall.sh
+
       - name: Download dependencies
         run: go mod download
 
