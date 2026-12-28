@@ -57,6 +57,19 @@ verify_stopped() {
     done
 }
 
+# A dpkg residue cannot establish ownership of a current service or table.
+# Never stop services or delete nftables rules based only on config-files.
+verify_residue_only() {
+    local tables=$1 unit load
+    ! table_present "$tables" ||
+        fail '仅检测到 Debian 包的配置残留，但仍有同名防火墙表。可能归属于 Docker/手工安装；请确认归属后手动处理，本脚本不会删除它。'
+    for unit in "${units[@]}"; do
+        load=$(unit_load "$unit") || fail "无法查询 $unit。未作修改。"
+        [[ "$load" == not-found ]] ||
+            fail "仅检测到 Debian 包的配置残留，但 $unit 仍存在。请确认服务归属，本脚本不会停止它。"
+    done
+}
+
 uninstall() {
     local purge=$1 yes=$2 dry=$3 state tables unit load answer
     state=$(package_status) || fail "无法读取 dpkg 数据库。"
@@ -76,12 +89,17 @@ uninstall() {
             printf '未检测到 Easywall Debian 包或规则表，无需卸载。\n'
             return
             ;;
-        installed|config-files) ;;
+        installed) ;;
+        config-files) verify_residue_only "$tables" ;;
         *) fail "Easywall 的 dpkg 状态异常：$state。请先修复包管理器。" ;;
     esac
 
     printf 'Easywall 包状态：%s\n' "$state"
-    printf '计划：停止 Easywall 专属服务；卸载 Easywall 包；仅清理 table inet easywall。\n'
+    if [[ "$state" == installed ]]; then
+        printf '计划：停止 Easywall 专属服务；卸载 Easywall 包；仅清理 table inet easywall。\n'
+    else
+        printf '计划：仅处理 Debian 包的配置残留；不会停止服务或删除防火墙规则。\n'
+    fi
     if (( purge )); then
         printf '清除模式：配置、证书、认证信息、规则数据及日志将被删除。请事先备份。\n'
     else
@@ -103,23 +121,28 @@ uninstall() {
         [[ "$answer" == UNINSTALL ]] || { printf '已取消。\n'; return; }
     fi
 
-    # Stop the web first, then the privileged core, then self-test.
-    for unit in "${units[@]}"; do
-        load=$(unit_load "$unit") || fail "无法查询 $unit。"
-        [[ "$load" == not-found ]] || systemctl stop "$unit" || fail "停止 $unit 失败。"
-    done
-    verify_stopped
-    # Keep config-files in dpkg until the rule-table cleanup has succeeded.
     if [[ "$state" == installed ]]; then
+        # Stop the web first, then the privileged core, then self-test.
+        for unit in "${units[@]}"; do
+            load=$(unit_load "$unit") || fail "无法查询 $unit。"
+            [[ "$load" == not-found ]] || systemctl stop "$unit" || fail "停止 $unit 失败。"
+        done
+        verify_stopped
+        # Keep config-files in dpkg until the rule-table cleanup has succeeded.
         dpkg --remove easywall || fail '卸载包失败；没有删除防火墙规则，请检查服务状态。'
-    fi
-    verify_stopped
-    tables=$(nft list tables) || fail '包已处理，但无法读取规则表；请检查后重试。'
-    if table_present "$tables"; then
-        nft delete table inet easywall || fail '无法删除 Easywall 专属表；保留配置，请检查后重试。'
+        verify_stopped
+        tables=$(nft list tables) || fail '包已卸载，但无法读取规则表；请先确认规则归属后手动处理。'
+        if table_present "$tables"; then
+            nft delete table inet easywall || fail '包已卸载，但规则表清理失败；配置保留，请确认规则归属后手动处理。'
+        fi
+    else
+        # Recheck after confirmation. A later install may have created a new
+        # service or table; a residual package is never proof of ownership.
+        tables=$(nft list tables) || fail '无法读取规则表，未作修改。'
+        verify_residue_only "$tables"
     fi
     tables=$(nft list tables) || fail '无法核实规则表是否已清理。'
-    ! table_present "$tables" || fail 'Easywall 规则表仍存在；请检查是否有其他实例。'
+    ! table_present "$tables" || fail 'Easywall 规则表仍存在；请确认归属后手动处理。'
     if (( purge )); then
         dpkg --purge easywall || fail '清除配置失败，程序及规则已处理，请检查后重试。'
     fi

@@ -50,7 +50,7 @@ systemctl() {
             case "$2" in
                 --property=LoadState)
                     [[ "$SCENARIO" != load-error ]] || return 1
-                    if [[ $(cat "$MOCK_DIR/state") == config-files && "$SCENARIO" == repeat ]]; then
+                    if [[ $(cat "$MOCK_DIR/state") == config-files && "$SCENARIO" =~ ^(repeat|purge-retained|residue-table|residue-table-purge|residue-table-dry-run|late-table)$ ]]; then
                         printf 'not-found\n'; return 1
                     fi
                     printf 'loaded\n' ;;
@@ -74,6 +74,13 @@ nft() {
         'list tables')
             [[ "$SCENARIO" != nft-read-error ]] || return 1
             printf 'table inet unrelated\n'
+            if [[ "$SCENARIO" == late-table ]]; then
+                if [[ -e "$MOCK_DIR/listed" ]]; then
+                    printf 'present\n' > "$MOCK_DIR/table"
+                else
+                    touch "$MOCK_DIR/listed"
+                fi
+            fi
             if [[ $(cat "$MOCK_DIR/table") == present ]]; then printf 'table inet easywall\n'; fi ;;
         'delete table inet easywall')
             printf 'nft %s\n' "$*" >> "$MOCK_DIR/log"
@@ -88,7 +95,7 @@ DRIVER
 count=0
 run_case() {
     local scenario=$1 state=$2 table=$3 purge=$4 yes=$5 dry=$6 expected_rc=$7 expected_state=$8 expected_table=$9 expected_ops=${10}
-    rm -f "$work/"*.stopped
+    rm -f "$work/"*.stopped "$work/listed"
     printf '%s\n' "$state" > "$work/state"
     printf '%s\n' "$table" > "$work/table"
     : > "$work/log"
@@ -116,7 +123,12 @@ run_case purge installed present 1 1 0 0 absent absent "$stops"$'\n'"$remove"$'\
 run_case dry-run installed present 1 1 1 0 installed present ''
 run_case no-confirmation installed present 0 0 0 1 installed present ''
 run_case repeat config-files absent 0 1 0 0 config-files absent ''
-run_case purge-retained config-files present 1 1 0 0 absent absent "$stops"$'\n'"$delete"$'\n'"$purge"
+run_case purge-retained config-files absent 1 1 0 0 absent absent "$purge"
+run_case residue-table config-files present 0 1 0 1 config-files present ''
+run_case residue-table-purge config-files present 1 1 0 1 config-files present ''
+run_case residue-table-dry-run config-files present 1 1 1 1 config-files present ''
+run_case residue-loaded-unit config-files absent 1 1 0 1 config-files absent ''
+run_case late-table config-files absent 1 1 0 1 config-files present ''
 run_case absent absent absent 0 1 0 0 absent absent ''
 run_case unowned-table absent present 0 1 0 1 absent present ''
 run_case query-error installed present 0 1 0 1 installed present ''

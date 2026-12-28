@@ -64,6 +64,6 @@ sudo bash easywall-uninstall.sh --purge
 - `--purge`：通过 Debian 包管理器清除配置、证书、认证信息、规则数据和日志。此操作不可恢复。
 - `--yes`：显式跳过交互确认，适用于已确认风险的自动化场景。
 
-脚本仅删除 Easywall 专属的 `table inet easywall`，不会全局清空 nftables、卸载其他依赖或删除系统用户和用户组。未检测到 Debian 包但存在同名规则表时会拒绝删除，以避免影响其他安装方式。
+脚本仅删除 Easywall 专属的 `table inet easywall`，不会全局清空 nftables、卸载其他依赖或删除系统用户和用户组。若没有已安装的 Debian 包（包括仅剩 `config-files` 的情况），脚本不会停止其他安装方式的同名服务或删除同名规则表。若已经迁移至 Docker / 手工安装，或卸载后规则清理失败，请先确认服务、规则表和数据目录的归属；不要对其他安装方式共用的数据目录执行 `--purge`。
 
 开发者可在未安装 Easywall 的 Linux 测试环境中运行 `bash scripts/test-uninstall.sh`，通过模拟包管理器、服务及防火墙命令验证卸载逻辑，不修改主机状态。

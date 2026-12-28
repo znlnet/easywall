@@ -77,3 +77,8 @@
 - **修改原因**：提供 Debian 安装包的安全卸载入口，并记录使用方式。
 - **涉及文件**：[`uninstall.sh`, `scripts/test-uninstall.sh`, `README.md`, `.github/workflows/test.yml`]
 - **具体变更**：默认保留配置和数据，仅清理 Easywall 专属 nftables 表；支持预检查、彻底清除和显式非交互确认。增加模拟卸载回归测试并接入 CI。
+
+### 2026-12-28 17:42:00
+- **修改原因**：防止 Debian 卸载后的配置残留被误认为仍安装的 Easywall 实例。
+- **涉及文件**：[`uninstall.sh`, `scripts/test-uninstall.sh`, `README.md`]
+- **具体变更**：配置残留状态下仅允许处理无同名服务和规则表的包记录；不自动停止服务或删除规则表。记录迁移及人工核对注意事项，增加五项回归用例。
