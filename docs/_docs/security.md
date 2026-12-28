@@ -7,7 +7,11 @@ description: What the design defends against, what it does not, and the CVE in t
 # Security Model
 
 The whole design follows from one decision: the process reachable from the network
-holds no privilege worth stealing.
+has no access to the kernel and none to root's files.
+
+Whoever takes it over can still do what you can do in the interface: change
+rules, apply them and confirm them. If that happens, or a serious hole is
+announced: [Security Emergency]({{ '/docs/emergency/' | relative_url }}).
 
 {% include themed-figure.html base="/assets/diagrams/architecture" ext="svg"
    alt="Browser talks HTTPS to easywall-web, which runs unprivileged; easywall-web talks typed JSON over a Unix socket to easywall-core, which runs as root and speaks netlink to the nftables table inet easywall." %}
@@ -17,14 +21,14 @@ holds no privilege worth stealing.
 | Threat | Mitigation |
 |---|---|
 | Rule or command injection | Every typed rule goes to the kernel as a Go struct over netlink — no shell, no argv, nothing to escape. Custom rules are the one exception and are handled below |
-| Escalation from the web process | It has no kernel access. Reaching nftables needs a command the typed protocol accepts |
+| Escalation from the web process | Reaching nftables needs a command the typed protocol accepts. The Debian unit also refuses it namespaces and the system calls a web server never makes |
 | Auth brute force | Argon2id, plus 5 attempts per 10 minutes per source address |
 | CSRF | Go 1.25 `net/http.CrossOriginProtection` — `Origin` and `Sec-Fetch-Site` on every unsafe method |
 | XSS | `html/template` escapes by default; CSP with no `'unsafe-inline'` and no external origin (`cloudflare_web_analytics` admits Cloudflare's beacon, off by default) |
 | Session hijacking | HTTPS only, `HttpOnly`, `Secure`, `SameSite=Lax`, ends 600 seconds after last use, and every session ends the moment the password changes |
 | Locking the admin out | The acceptance window rolls back on its own; if it already has and you are still shut out, `easywall-core panic` reaches the firewall from the console — see [Panic mode](#panic-mode) |
 | A clock that blocks the mandatory second factor | A board with no real-time clock, or one that is simply wrong, can make every code fail. Enrolling does not need console access to recover from that — see [If the clock is wrong](#if-the-clock-is-wrong) |
-| Known CVEs in dependencies | `govulncheck` on every pull request and weekly, plus CodeQL and `gosec` |
+| Known CVEs in [dependencies]({{ '/docs/dependencies/' | relative_url }}) | `govulncheck` on every pull request, and every day on the released version, plus CodeQL and `gosec` |
 | Dependency hijacking | Renovate raises every update, patch releases auto-merge only once CI is green, minor and major wait for a person; plus secret scanning and dependency review |
 | A spoofed source address | `X-Forwarded-For` is **not** trusted — see [behind a reverse proxy](#behind-a-reverse-proxy) |
 
@@ -36,10 +40,10 @@ holds no privilege worth stealing.
 | Password floor | at least 12 characters, with a digit and a symbol — punctuation, a symbol or a space. Invisible characters (a zero-width space, a soft hyphen, a combining accent) count as neither. Not configurable |
 | Default password | none. The first-run wizard is mandatory |
 | First run | only with the setup token easywall-web prints to its log at start — [First Run]({{ '/docs/installation/first-run/' | relative_url }}#the-setup-token) |
-| Rate limit | 5 attempts per 10 minutes per source address — an IPv6 source counts as its /64. One returned every 10 minutes |
+| Rate limit | 5 attempts per 10 minutes per source address — an IPv6 source counts as its /64. One returned every 10 minutes. Re-authentication with a signed-in session allows 5 wrong current passwords per 10 minutes per session |
 | Session | ends 600 s after last use. A page polling on its own is not use, except the apply screen during a window · `HttpOnly` · `Secure` · `SameSite=Lax` |
 | Cookie signing key | generated on first start unless configured. Anyone holding it can forge a session, and the placeholder in the sample config is published here — so a missing, short or placeholder key is replaced and written back |
-| Logout | ends that session immediately, and only that one. The identifier is recorded as revoked, because a signed cookie is self-contained and telling the browser to drop it leaves the value working. The record is in memory: a restart within ten minutes forgets it |
+| Logout | ends that session immediately, and only that one. The identifier is recorded as revoked, because a signed cookie is self-contained and telling the browser to drop it leaves the value working. The record is stored in `<data_dir>/web/revoked_sessions.json`, so a restart within ten minutes keeps the logout |
 | Password change | ends every **other** session at once. Each carries a fingerprint of the password hash it was issued under and is refused once that stops matching |
 | Recovery | none by design — no mail, no outside service. [Clear the password line]({{ '/docs/installation/first-run/' | relative_url }}#if-you-lose-the-password) on the host |
 | Second factor | mandatory unless [the host lifts it]({{ '/docs/features/two-factor/' | relative_url }}#running-without-one), per the single account — [TOTP or a passkey, plus eight recovery codes]({{ '/docs/features/two-factor/' | relative_url }}). Enabling or disabling one ends every other session, the same way a password change does |
@@ -68,6 +72,11 @@ extra password round, and those are limited to five per ten minutes. Refusing
 instead would lock an operator out of their own firewall after a service
 restart.
 
+**The account has a limit too.** Somebody who knows the password and has many
+addresses is stopped after 20 authenticator codes; one more is allowed every ten
+minutes. Passkeys and recovery codes keep working, so you still get in, and a
+[notification]({{ '/docs/features/notifications/' | relative_url }}) says that the password is known.
+
 Both halves are held by tests. Three attempts end the attempt whichever door
 they came through, and the sixteenth in ten minutes does not get through.
 
@@ -79,6 +88,7 @@ Each limit closes a flood, and each has a price somebody else can make you pay.
 |---|---|---|
 | 5 attempts per 10 minutes, IPv6 per /64 | guessing; one host rotating through its /64 | whoever shares your /64, or your IPv4 address behind NAT, spends your budget |
 | One password hash at a time, 5 s wait | 64 MiB per attempt — ten at once took 668 MiB | a flood from many sources can keep the slot busy: your sign-in is answered `503` and still counts against your budget |
+| 20 authenticator codes for the account, one back every 10 minutes | guessing codes from many addresses | whoever knows your password can pause the codes: sign in with a passkey or a recovery code, and change it |
 | 65,536 sources tracked | memory chosen by strangers | while that many have tried in the last 15 minutes, a new source is answered `429` until one ages out. A source already tracked is unaffected |
 
 Nothing at the ceiling is let in by forgetting another source: that would
