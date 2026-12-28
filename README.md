@@ -7,6 +7,7 @@
 - 增加已核验的简体中文翻译。语言菜单支持 English、Deutsch、Français 和简体中文。
 - 双因素认证扫码后，验证器中的动态验证码条目会显示为 `easywall-<服务器 IP>`，方便区分不同服务器。
 - 通过 GitHub Actions 构建并发布 `amd64` 和 `arm64` 的 Debian 安装包。一键脚本从本仓库下载并校验预编译包。
+- 提供 Debian 安装包的卸载脚本，可保留配置和数据，或按需彻底清除。
 
 ## 安装
 
@@ -14,46 +15,7 @@
 
 ### 二进制安装
 
-<<<<<<< HEAD
 安装脚本需使用 `curl`，会自动安装本仓库最新正式发布的版本。
-=======
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/img/screens/dashboard-dark.png">
-  <img src="docs/assets/img/screens/dashboard-light.png" alt="The easywall dashboard: firewall status with acceptance state, pending changes and last apply; tiles counting TCP ports, UDP ports, blocklist, allowlist, custom rules and forwarding; and a recent-activity list.">
-</picture>
-
-## The idea
-
-Editing a rule changes nothing. Applying it changes everything — for 120 seconds.
-If the new rules cut your connection you cannot click Confirm, and *not* confirming
-is what brings the old rules back.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagrams/apply-flow-dark.svg">
-  <img src="docs/assets/diagrams/apply-flow-light.svg" alt="State machine: editing leads to Staged, applying leads to Live, confirming within the window leads to Confirmed, and letting the window expire leads to Rolled back, from where the staged edits are still available.">
-</picture>
-
-## Architecture
-
-Two processes. The one exposed to the network has no access to the kernel or to root's files.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagrams/architecture-dark.svg">
-  <img src="docs/assets/diagrams/architecture-light.svg" alt="Browser talks HTTPS to easywall-web, which runs unprivileged; easywall-web talks typed JSON over a Unix socket to easywall-core, which runs as root and speaks netlink to the nftables table inet easywall.">
-</picture>
-
-A complete rewrite of the original easywall — Python, Flask, `iptables` via
-subprocess — which was archived in 2022 after a CVE. Both root causes are gone:
-the privileges live in a different process, and the apply path builds Go structs
-instead of a command line. [How it works →](https://easywall-project.org/architecture/)
-
-## Install
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagrams/install-choice-dark.svg">
-  <img src="docs/assets/diagrams/install-choice-light.svg" alt="Decision tree: just looking leads to demo mode; Debian or Ubuntu leads to the .deb package; already running containers leads to Docker; otherwise build from source.">
-</picture>
->>>>>>> 9bb500e1c468a3334e3254d58079e7d843cd453c
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/znlnet/easywall/main/install.sh -o easywall-install.sh && bash easywall-install.sh
@@ -71,3 +33,37 @@ cd easywall
 DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -us -uc -b -d &&
   sudo apt install "$(dirname "$PWD")/easywall_$(dpkg-parsechangelog --show-field Version)_$(dpkg --print-architecture).deb"
 ```
+
+## 卸载
+
+适用于通过 `.deb`（包括上述二进制及源码安装方式）安装、运行 systemd 的 Debian 和 Ubuntu，不适用于 Docker 或旧 Python 版。
+
+> [!WARNING]
+> 卸载会停止 Easywall 服务并移除其防火墙规则。请先确认备用防火墙和独立服务器控制台可用，并备份重要配置；不要仅依赖当前 SSH 会话。
+
+下载脚本：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/znlnet/easywall/main/uninstall.sh -o easywall-uninstall.sh
+```
+
+先预检查，再卸载（默认保留配置、认证信息、规则数据和日志，便于重新安装）：
+
+```bash
+sudo bash easywall-uninstall.sh --dry-run
+sudo bash easywall-uninstall.sh
+```
+
+确认不再需要原有数据时，可彻底清除：
+
+```bash
+sudo bash easywall-uninstall.sh --purge
+```
+
+- `--dry-run`：只预检查并显示计划，不修改系统；可与 `--purge` 一起使用。
+- `--purge`：通过 Debian 包管理器清除配置、证书、认证信息、规则数据和日志。此操作不可恢复。
+- `--yes`：显式跳过交互确认，适用于已确认风险的自动化场景。
+
+脚本仅删除 Easywall 专属的 `table inet easywall`，不会全局清空 nftables、卸载其他依赖或删除系统用户和用户组。若没有已安装的 Debian 包（包括仅剩 `config-files` 的情况），脚本不会停止其他安装方式的同名服务或删除同名规则表。若已经迁移至 Docker / 手工安装，或卸载后规则清理失败，请先确认服务、规则表和数据目录的归属；不要对其他安装方式共用的数据目录执行 `--purge`。
+
+开发者可在未安装 Easywall 的 Linux 测试环境中运行 `bash scripts/test-uninstall.sh`，通过模拟包管理器、服务及防火墙命令验证卸载逻辑，不修改主机状态。
